@@ -1,0 +1,834 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#12141c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Minha Rotina</title>
+
+<style>
+  :root{
+    --ink:#12141c;
+    --ink2:#191d28;
+    --ink3:#212636;
+    --line:#2b3145;
+    --text:#eceef5;
+    --muted:#949bb0;
+    --dawn:#ffb35c;
+    --ok:#4ade80;
+    --danger:#ff6b6b;
+    --pad: 18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--text)}
+  body{
+    font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  button,input,select{font-family:inherit;font-size:16px;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer}
+  .num{font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum"}
+  .eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+  /* ---------- estrutura ---------- */
+  #app{max-width:520px;margin:0 auto;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .screen{display:none}
+  .screen.on{display:block}
+
+  /* ---------- cabeçalho ---------- */
+  header{
+    position:sticky;top:0;z-index:20;background:var(--ink);
+    padding:calc(env(safe-area-inset-top) + 14px) var(--pad) 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .date{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .now-title{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:6px 0 2px}
+  .now-sub{font-size:13px;color:var(--muted)}
+  .now-sub b{color:var(--dawn);font-weight:600}
+  .ring{width:52px;height:52px;flex:0 0 52px;position:relative}
+  .ring svg{transform:rotate(-90deg)}
+  .ring span{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .hbtns{display:flex;gap:6px;margin-top:10px}
+  .chip{
+    border:1px solid var(--line);border-radius:999px;padding:7px 13px;
+    font-size:12px;font-weight:600;color:var(--muted);background:var(--ink2)
+  }
+  .chip.live{color:var(--ink);background:var(--dawn);border-color:var(--dawn)}
+  .chip.warn{color:#ffd7a1;border-color:#5a4425;background:#2a2013}
+
+  /* ---------- trilho do dia ---------- */
+  .rail{padding:6px var(--pad) 20px}
+  .task{
+    display:flex;align-items:stretch;gap:12px;position:relative;
+    padding:11px 0;border-bottom:1px solid rgba(43,49,69,.55);
+  }
+  .task:last-child{border-bottom:0}
+  .t-time{flex:0 0 52px;padding-top:2px}
+  .t-start{font-size:17px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+  .t-end{font-size:11px;color:var(--muted);margin-top:2px}
+  .t-bar{flex:0 0 3px;border-radius:3px;background:var(--cor,#666);opacity:.85}
+  .t-main{flex:1 1 auto;min-width:0;padding-top:1px;text-align:left}
+  .t-name{font-size:16px;font-weight:600;letter-spacing:-.01em;word-break:break-word}
+  .t-meta{font-size:11px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .t-cat{color:var(--cor,#888);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:10px}
+  .bell{opacity:.65}
+  .t-check{
+    flex:0 0 44px;display:flex;align-items:center;justify-content:flex-end;
+  }
+  .box{
+    width:28px;height:28px;border-radius:50%;border:2px solid var(--line);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .box svg{display:none}
+  .task.done .box{background:var(--cor,#4ade80);border-color:var(--cor,#4ade80)}
+  .task.done .box svg{display:block}
+  .task.done .t-name{text-decoration:line-through;color:var(--muted);font-weight:500}
+  .task.done .t-start{color:var(--muted)}
+  .task.past:not(.done) .t-start{color:#6d7288}
+  .task.now{margin:0 calc(var(--pad) * -1);padding-left:var(--pad);padding-right:var(--pad);background:var(--ink2)}
+  .task.now .t-start{color:var(--dawn)}
+  .agora{
+    display:inline-block;font-size:9px;font-weight:800;letter-spacing:.14em;
+    background:var(--dawn);color:var(--ink);padding:2px 5px;border-radius:3px;
+  }
+
+  .empty{padding:48px var(--pad);text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+
+  /* ---------- calendário ---------- */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;padding:16px var(--pad) 10px}
+  .cal-month{font-size:17px;font-weight:700;letter-spacing:-.01em;text-transform:capitalize}
+  .nav{width:38px;height:38px;border-radius:10px;background:var(--ink2);border:1px solid var(--line);font-size:17px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:0 var(--pad)}
+  .dow{text-align:center;font-size:10px;color:var(--muted);font-weight:700;padding-bottom:4px;letter-spacing:.06em}
+  .day{
+    height:46px;border-radius:11px;background:var(--ink2);border:1px solid transparent;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:13px;font-weight:600;position:relative;
+  }
+  .day.blank{background:none}
+  .day.today{border-color:var(--dawn)}
+  .day.sel{background:var(--ink3);border-color:var(--text)}
+  .day .dot{width:100%;max-width:22px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+  .day .dot i{display:block;height:100%;background:var(--ok)}
+  .day.void{color:#4c5265}
+  .cal-detail{padding:18px var(--pad) 0}
+  .cal-detail h3{font-size:14px;margin:0 0 2px;font-weight:700}
+  .cal-detail .sum{font-size:12px;color:var(--muted);margin-bottom:12px}
+  .log{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(43,49,69,.55);font-size:14px}
+  .log .d{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+  .log .h{font-size:12px;color:var(--muted);margin-left:auto}
+  .legend{display:flex;align-items:center;gap:14px;padding:14px var(--pad) 0;font-size:11px;color:var(--muted)}
+
+  /* ---------- barra inferior ---------- */
+  nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:rgba(18,20,28,.97);border-top:1px solid var(--line);
+    padding:8px var(--pad) calc(8px + env(safe-area-inset-bottom));
+    display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;
+  }
+  .tab{flex:1 1 0;padding:10px 0;border-radius:12px;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
+  .tab.on{background:var(--ink3);color:var(--text)}
+  .fab{
+    flex:0 0 48px;height:48px;border-radius:14px;background:var(--dawn);color:var(--ink);
+    font-size:26px;font-weight:400;line-height:1;display:flex;align-items:center;justify-content:center;
+  }
+
+  /* ---------- folha de edição ---------- */
+  .veil{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:rgba(8,9,13,.72);display:none}
+  .veil.on{display:block}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:520px;margin:0 auto;
+    background:var(--ink2);border-radius:20px 20px 0 0;border-top:1px solid var(--line);
+    padding:8px var(--pad) calc(20px + env(safe-area-inset-bottom));
+    max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    transform:translateY(100%);transition:transform .22s ease-out;
+  }
+  .sheet.on{transform:translateY(0)}
+  .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 16px}
+  .sheet h2{font-size:19px;margin:0 0 18px;font-weight:700;letter-spacing:-.01em}
+  label{display:block;margin-bottom:16px}
+  label .eyebrow{display:block;margin-bottom:7px}
+  .field{
+    width:100%;background:var(--ink);border:1px solid var(--line);border-radius:12px;
+    padding:13px 14px;font-size:16px;color:var(--text);
+  }
+  .field:focus{outline:none;border-color:var(--dawn)}
+  input[type=time].field{min-height:50px}
+  .two{display:flex;gap:12px}
+  .two label{flex:1 1 0}
+  .cats{display:flex;flex-wrap:wrap;gap:8px}
+  .cat{
+    display:flex;align-items:center;gap:7px;padding:9px 13px;border-radius:999px;
+    border:1px solid var(--line);background:var(--ink);font-size:13px;font-weight:600;color:var(--muted);
+  }
+  .cat .d{width:11px;height:11px;border-radius:50%}
+  .cat.on{color:var(--text);border-color:currentColor}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--ink);margin-bottom:18px}
+  .toggle .lbl{font-size:15px;font-weight:600}
+  .toggle .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .sw{flex:0 0 50px;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background .15s}
+  .sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+  .sw.on{background:var(--ok)}
+  .sw.on i{transform:translateX(20px)}
+  .btn{width:100%;padding:16px;border-radius:14px;font-size:16px;font-weight:700;text-align:center}
+  .btn.primary{background:var(--dawn);color:var(--ink)}
+  .btn.ghost{background:var(--ink3);color:var(--text);margin-top:10px}
+  .btn.del{background:none;border:1px solid #4a2630;color:var(--danger);margin-top:10px}
+  .hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:16px}
+
+  /* ---------- alarme ---------- */
+  .alarm{
+    position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;background:var(--ink);
+    display:none;flex-direction:column;align-items:center;justify-content:center;
+    padding:32px;text-align:center;
+  }
+  .alarm.on{display:flex}
+  .alarm .pulse{width:88px;height:88px;border-radius:50%;background:var(--dawn);display:flex;align-items:center;justify-content:center;margin-bottom:26px;animation:p 1.1s ease-in-out infinite}
+  @keyframes p{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+  .alarm .hour{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1}
+  .alarm .what{font-size:22px;font-weight:600;margin:10px 0 4px}
+  .alarm .cat2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .alarm .acts{width:100%;max-width:300px;margin-top:38px}
+  .toast{
+    position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    background:var(--ink3);border:1px solid var(--line);color:var(--text);
+    padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;z-index:80;
+    opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;
+  }
+  .toast.on{opacity:1}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="app">
+  <header>
+    <div class="hrow">
+      <div style="min-width:0">
+        <div class="date num" id="hDate">—</div>
+        <div class="now-title" id="hNow">Carregando</div>
+        <div class="now-sub" id="hSub"></div>
+      </div>
+      <div class="ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#2b3145" stroke-width="5"/>
+          <circle id="ringFill" cx="26" cy="26" r="22" fill="none" stroke="#4ade80" stroke-width="5"
+                  stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2"/>
+        </svg>
+        <span class="num" id="ringTxt">0/0</span>
+      </div>
+    </div>
+    <div class="hbtns">
+      <button class="chip" id="btnSound">Ativar som</button>
+      <button class="chip" id="btnAlarms">Alarmes</button>
+      <button class="chip" id="btnMore">Ajustes</button>
+    </div>
+  </header>
+
+  <section class="screen on" id="scHoje">
+    <div class="rail" id="rail"></div>
+  </section>
+
+  <section class="screen" id="scCal">
+    <div class="cal-head">
+      <button class="nav" id="prevM">‹</button>
+      <div class="cal-month" id="calMonth">—</div>
+      <button class="nav" id="nextM">›</button>
+    </div>
+    <div class="grid" id="calDow"></div>
+    <div class="grid" id="calGrid"></div>
+    <div class="legend"><span>Barra verde = proporção do dia concluída</span></div>
+    <div class="cal-detail" id="calDetail"></div>
+  </section>
+</div>
+
+<nav>
+  <button class="tab on" id="tabHoje">Hoje</button>
+  <button class="tab" id="tabCal">Calendário</button>
+  <button class="fab" id="fabAdd">+</button>
+</nav>
+
+<div class="veil" id="veil"></div>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h2 id="shTitle">Editar atividade</h2>
+  <label>
+    <span class="eyebrow">Nome da atividade</span>
+    <input class="field" id="fName" type="text" placeholder="Ex.: Devocional" autocomplete="off">
+  </label>
+  <div class="two">
+    <label><span class="eyebrow">Início</span><input class="field" id="fStart" type="time"></label>
+    <label><span class="eyebrow">Fim</span><input class="field" id="fEnd" type="time"></label>
+  </div>
+  <label>
+    <span class="eyebrow">Categoria e cor</span>
+    <div class="cats" id="fCats"></div>
+  </label>
+  <div class="toggle" id="fAlarmRow">
+    <div><div class="lbl">Tocar alarme no início</div><div class="sub">Só funciona com o app aberto</div></div>
+    <div class="sw" id="fAlarm"><i></i></div>
+  </div>
+  <button class="btn primary" id="btnSave">Salvar</button>
+  <button class="btn del" id="btnDel">Excluir atividade</button>
+  <button class="btn ghost" id="btnCancel">Cancelar</button>
+</div>
+
+<div class="sheet" id="sheet2">
+  <div class="grab"></div>
+  <h2>Ajustes</h2>
+  <button class="btn ghost" id="btnTest" style="margin-top:0">Testar o alarme</button>
+  <button class="btn ghost" id="btnRestore">Restaurar rotina padrão</button>
+  <button class="btn del" id="btnWipe">Apagar histórico do calendário</button>
+  <p class="hint">
+    O alarme toca enquanto o app estiver aberto na tela, com o som ativado.
+    Para acordar às 05:20, mantenha também o despertador do iPhone —
+    o navegador não toca com o aparelho bloqueado.
+  </p>
+  <button class="btn ghost" id="btnClose2">Fechar</button>
+</div>
+
+<div class="alarm" id="alarmScreen">
+  <div class="pulse">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#12141c" stroke-width="2" stroke-linecap="round">
+      <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+    </svg>
+  </div>
+  <div class="hour num" id="alHour">00:00</div>
+  <div class="what" id="alWhat">—</div>
+  <div class="cat2" id="alCat">—</div>
+  <div class="acts">
+    <button class="btn primary" id="alDone">Começar e marcar depois</button>
+    <button class="btn ghost" id="alSnooze">Adiar 5 minutos</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ dados ============ */
+var CATS = [
+  {id:"esp", nome:"Espiritual",   cor:"#a78bfa"},
+  {id:"pes", nome:"Pessoal",      cor:"#38bdf8"},
+  {id:"ali", nome:"Alimentação",  cor:"#fb923c"},
+  {id:"est", nome:"Estudos",      cor:"#34d399"},
+  {id:"sau", nome:"Saúde",        cor:"#f472b6"},
+  {id:"tra", nome:"Trabalho",     cor:"#facc15"},
+  {id:"des", nome:"Descanso",     cor:"#94a3b8"}
+];
+function cat(id){ for(var i=0;i<CATS.length;i++){ if(CATS[i].id===id) return CATS[i]; } return CATS[6]; }
+
+function padrao(){
+  var d = [
+    ["Acordar","05:20","05:25","pes"],
+    ["Devocional","05:25","06:00","esp"],
+    ["Se arrumar","06:00","06:15","pes"],
+    ["Desjejum","06:15","06:40","ali"],
+    ["Aulas","07:00","12:20","est"],
+    ["Almoço","12:30","13:00","ali"],
+    ["Descanso","13:30","14:00","des"],
+    ["Academia","14:00","14:45","sau"],
+    ["Estudos","14:45","16:50","est"],
+    ["Culto universitário","17:00","17:30","esp"],
+    ["Janta","17:30","17:45","ali"],
+    ["Trabalho","18:00","23:00","tra"],
+    ["Dormir","23:00","05:20","des"]
+  ];
+  return d.map(function(t,i){
+    return {id:"p"+i, nome:t[0], ini:t[1], fim:t[2], cat:t[3], alarme:true};
+  });
+}
+
+var S = { tasks: padrao(), log: {}, som:false, alarmes:true };
+var KEY = "rotina-v1";
+var tela = "hoje", editId = null, calRef = new Date(), calSel = null;
+var disparados = {}, tocando = null, soneca = {};
+
+/* ============ persistência ============ */
+var MEM = null;
+function ls(){ try{ return window.localStorage; }catch(e){ return null; } }
+
+function aplicar(raw){
+  try{
+    var d = JSON.parse(raw);
+    if(d.tasks && d.tasks.length) S.tasks = d.tasks;
+    if(d.log) S.log = d.log;
+    if(typeof d.alarmes === "boolean") S.alarmes = d.alarmes;
+  }catch(e){}
+}
+
+function salvar(){
+  var raw = JSON.stringify({tasks:S.tasks, log:S.log, alarmes:S.alarmes});
+  MEM = raw;
+  try{ var a = ls(); if(a) a.setItem(KEY, raw); }catch(e){}
+  try{
+    if(window.storage && window.storage.set){
+      window.storage.set(KEY, raw).catch(function(){});
+    }
+  }catch(e){}
+}
+
+function carregar(){
+  return new Promise(function(res){
+    var raw = null;
+    try{ var a = ls(); if(a) raw = a.getItem(KEY); }catch(e){}
+    if(raw){ aplicar(raw); res(); return; }
+    try{
+      if(window.storage && window.storage.get){
+        window.storage.get(KEY).then(function(r){
+          if(r && r.value) aplicar(r.value);
+          res();
+        }).catch(function(){ res(); });
+        return;
+      }
+    }catch(e){}
+    if(MEM) aplicar(MEM);
+    res();
+  });
+}
+
+/* ============ utilidades ============ */
+function z(n){ return n<10 ? "0"+n : ""+n; }
+function chave(d){ return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+function min(hm){ var p=(hm||"00:00").split(":"); return (+p[0])*60 + (+p[1]); }
+function dur(t){ var a=min(t.ini), b=min(t.fim); return b<=a ? (1440-a+b) : (b-a); }
+function ordenar(){ S.tasks.sort(function(a,b){ return min(a.ini)-min(b.ini); }); }
+function agoraMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+function hojeKey(){ return chave(new Date()); }
+function feito(dk,id){ return !!(S.log[dk] && S.log[dk][id]); }
+function faltam(m){
+  if(m<60) return m+" min";
+  var h=Math.floor(m/60), r=m%60;
+  return r ? h+"h"+z(r) : h+"h";
+}
+var DIAS = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+var DIAS3 = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+var MES3 = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+
+function esc(s){
+  return String(s).replace(/[&<>"]/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];
+  });
+}
+function $(id){ return document.getElementById(id); }
+
+var toastT;
+function aviso(txt){
+  var t = $("toast");
+  t.textContent = txt; t.className = "toast on";
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.className = "toast"; }, 1900);
+}
+
+/* ============ tarefa atual ============ */
+function atual(){
+  var m = agoraMin(), i, t, a, b;
+  for(i=0;i<S.tasks.length;i++){
+    t = S.tasks[i]; a = min(t.ini); b = min(t.fim);
+    if(b<=a){ if(m>=a || m<b) return t; }
+    else if(m>=a && m<b) return t;
+  }
+  return null;
+}
+function proxima(){
+  var m = agoraMin(), i, best=null, bd=99999, d;
+  for(i=0;i<S.tasks.length;i++){
+    d = min(S.tasks[i].ini) - m;
+    if(d<0) d += 1440;
+    if(d>0 && d<bd){ bd=d; best=S.tasks[i]; }
+  }
+  return best ? {t:best, em:bd} : null;
+}
+
+/* ============ tela: hoje ============ */
+function renderHeader(){
+  var d = new Date(), dk = hojeKey();
+  $("hDate").textContent = DIAS3[d.getDay()].toUpperCase()+" · "+d.getDate()+" "+MES3[d.getMonth()].toUpperCase();
+
+  var at = atual(), px = proxima();
+  if(at){
+    $("hNow").textContent = at.nome;
+    var restam = min(at.fim) - agoraMin(); if(restam<0) restam += 1440;
+    $("hSub").innerHTML = "Termina em <b>"+faltam(restam)+"</b>"+
+      (px ? " · depois: "+esc(px.t.nome) : "");
+  }else if(px){
+    $("hNow").textContent = "Intervalo livre";
+    $("hSub").innerHTML = esc(px.t.nome)+" começa em <b>"+faltam(px.em)+"</b>";
+  }else{
+    $("hNow").textContent = "Sem atividades";
+    $("hSub").textContent = "Toque no + para criar a primeira.";
+  }
+
+  var total = S.tasks.length;
+  var ok = 0, i;
+  for(i=0;i<S.tasks.length;i++){ if(feito(dk,S.tasks[i].id)) ok++; }
+  var pct = total ? ok/total : 0;
+  $("ringFill").setAttribute("stroke-dashoffset", String(138.2 - 138.2*pct));
+  $("ringTxt").textContent = ok+"/"+total;
+
+  $("btnSound").textContent = S.som ? "Som ativo" : "Ativar som";
+  $("btnSound").className = "chip" + (S.som ? " live" : " warn");
+  $("btnAlarms").textContent = S.alarmes ? "Alarmes ligados" : "Alarmes desligados";
+}
+
+function renderHoje(){
+  ordenar();
+  var dk = hojeKey(), m = agoraMin(), at = atual();
+  var h = "", i, t, c, cls, feita, ehAgora, passou;
+
+  if(!S.tasks.length){
+    $("rail").innerHTML = '<div class="empty">Sua rotina está vazia.<br>Toque em <b>+</b> para adicionar uma atividade.</div>';
+    return;
+  }
+  for(i=0;i<S.tasks.length;i++){
+    t = S.tasks[i]; c = cat(t.cat);
+    feita = feito(dk, t.id);
+    ehAgora = at && at.id === t.id;
+    passou = min(t.fim) > min(t.ini) ? m >= min(t.fim) : false;
+    cls = "task" + (feita?" done":"") + (ehAgora?" now":"") + (passou?" past":"");
+    h += '<div class="'+cls+'" style="--cor:'+c.cor+'">'
+      +   '<div class="t-time"><div class="t-start num">'+t.ini+'</div><div class="t-end num">'+t.fim+'</div></div>'
+      +   '<div class="t-bar"></div>'
+      +   '<button class="t-main" data-edit="'+t.id+'">'
+      +     '<div class="t-name">'+esc(t.nome)+'</div>'
+      +     '<div class="t-meta"><span class="t-cat">'+c.nome+'</span>'
+      +       '<span>'+faltam(dur(t))+'</span>'
+      +       (t.alarme===false ? '' : '<span class="bell">🔔</span>')
+      +       (ehAgora ? '<span class="agora">AGORA</span>' : '')
+      +     '</div>'
+      +   '</button>'
+      +   '<button class="t-check" data-check="'+t.id+'" aria-label="marcar">'
+      +     '<span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#12141c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>'
+      +   '</button>'
+      + '</div>';
+  }
+  $("rail").innerHTML = h;
+}
+
+/* ============ tela: calendário ============ */
+function renderCal(){
+  var y = calRef.getFullYear(), mo = calRef.getMonth();
+  $("calMonth").textContent = MESES[mo]+" de "+y;
+
+  var dh = "", i;
+  for(i=0;i<7;i++) dh += '<div class="dow">'+DIAS3[i].charAt(0).toUpperCase()+'</div>';
+  $("calDow").innerHTML = dh;
+
+  var first = new Date(y,mo,1).getDay();
+  var qtd = new Date(y,mo+1,0).getDate();
+  var hoje = hojeKey(), total = S.tasks.length || 1;
+  var h = "", k, dk, n, pct, cel, futuro;
+
+  for(i=0;i<first;i++) h += '<div class="day blank"></div>';
+  for(k=1;k<=qtd;k++){
+    dk = y+"-"+z(mo+1)+"-"+z(k);
+    n = S.log[dk] ? Object.keys(S.log[dk]).length : 0;
+    pct = Math.min(100, Math.round(n/total*100));
+    futuro = dk > hoje;
+    cel = "day" + (dk===hoje?" today":"") + (dk===calSel?" sel":"") + (futuro?" void":"");
+    h += '<button class="'+cel+'" data-day="'+dk+'">'
+      +    '<span class="num">'+k+'</span>'
+      +    '<span class="dot"><i style="width:'+pct+'%"></i></span>'
+      +  '</button>';
+  }
+  $("calGrid").innerHTML = h;
+  renderDetalhe();
+}
+
+function renderDetalhe(){
+  var el = $("calDetail");
+  if(!calSel){
+    el.innerHTML = '<div class="empty" style="padding:26px 0">Toque em um dia para ver o que você cumpriu.</div>';
+    return;
+  }
+  var p = calSel.split("-");
+  var d = new Date(+p[0], +p[1]-1, +p[2]);
+  var reg = S.log[calSel] || {};
+  var ids = Object.keys(reg);
+  var h = '<h3>'+DIAS[d.getDay()].charAt(0).toUpperCase()+DIAS[d.getDay()].slice(1)+', '+(+p[2])+' de '+MESES[+p[1]-1]+'</h3>';
+  h += '<div class="sum">'+ids.length+' de '+S.tasks.length+' atividades concluídas</div>';
+
+  if(!ids.length){
+    h += '<div class="empty" style="padding:20px 0">Nenhuma atividade marcada nesse dia.</div>';
+  }else{
+    var arr = ids.map(function(id){ return reg[id]; });
+    arr.sort(function(a,b){ return min(a.h)-min(b.h); });
+    arr.forEach(function(r){
+      h += '<div class="log"><span class="d" style="background:'+r.c+'"></span>'
+        +  '<span>'+esc(r.n)+'</span><span class="h num">'+r.h+'</span></div>';
+    });
+  }
+  el.innerHTML = h;
+}
+
+/* ============ marcar / editar ============ */
+function marcar(id){
+  var dk = hojeKey(), i, t = null;
+  for(i=0;i<S.tasks.length;i++){ if(S.tasks[i].id===id) t = S.tasks[i]; }
+  if(!t) return;
+  if(!S.log[dk]) S.log[dk] = {};
+  if(S.log[dk][id]){
+    delete S.log[dk][id];
+    if(!Object.keys(S.log[dk]).length) delete S.log[dk];
+  }else{
+    S.log[dk][id] = {n:t.nome, c:cat(t.cat).cor, h:t.ini};
+    if(navigator.vibrate) navigator.vibrate(12);
+  }
+  salvar(); renderHoje(); renderHeader();
+}
+
+var draftCat = "pes", draftAlarme = true;
+
+function abrirEdicao(id){
+  editId = id;
+  var t = null, i;
+  for(i=0;i<S.tasks.length;i++){ if(S.tasks[i].id===id) t = S.tasks[i]; }
+
+  if(t){
+    $("shTitle").textContent = "Editar atividade";
+    $("fName").value = t.nome;
+    $("fStart").value = t.ini;
+    $("fEnd").value = t.fim;
+    draftCat = t.cat; draftAlarme = t.alarme !== false;
+    $("btnDel").style.display = "block";
+  }else{
+    $("shTitle").textContent = "Nova atividade";
+    $("fName").value = "";
+    $("fStart").value = ""; $("fEnd").value = "";
+    draftCat = "pes"; draftAlarme = true;
+    $("btnDel").style.display = "none";
+  }
+  renderCats(); renderSw();
+  abrir("sheet");
+}
+
+function renderCats(){
+  var h = "";
+  CATS.forEach(function(c){
+    h += '<button class="cat'+(c.id===draftCat?" on":"")+'" data-cat="'+c.id+'" style="'+(c.id===draftCat?"color:"+c.cor+";border-color:"+c.cor:"")+'">'
+      +  '<span class="d" style="background:'+c.cor+'"></span>'+c.nome+'</button>';
+  });
+  $("fCats").innerHTML = h;
+}
+function renderSw(){ $("fAlarm").className = "sw" + (draftAlarme ? " on" : ""); }
+
+function salvarEdicao(){
+  var nome = $("fName").value.trim();
+  var ini = $("fStart").value, fim = $("fEnd").value;
+  if(!nome){ aviso("Dê um nome à atividade"); $("fName").focus(); return; }
+  if(!ini){ aviso("Escolha o horário de início"); return; }
+  if(!fim) fim = ini;
+
+  var i, achou = false;
+  for(i=0;i<S.tasks.length;i++){
+    if(S.tasks[i].id === editId){
+      S.tasks[i].nome = nome; S.tasks[i].ini = ini; S.tasks[i].fim = fim;
+      S.tasks[i].cat = draftCat; S.tasks[i].alarme = draftAlarme;
+      achou = true;
+    }
+  }
+  if(!achou){
+    S.tasks.push({id:"t"+Date.now(), nome:nome, ini:ini, fim:fim, cat:draftCat, alarme:draftAlarme});
+  }
+  ordenar(); salvar(); fechar(); renderHoje(); renderHeader();
+  aviso(achou ? "Atividade salva" : "Atividade criada");
+}
+
+function excluir(){
+  if(!confirm("Excluir esta atividade da rotina?")) return;
+  S.tasks = S.tasks.filter(function(t){ return t.id !== editId; });
+  salvar(); fechar(); renderHoje(); renderHeader(); renderCal();
+  aviso("Atividade excluída");
+}
+
+/* ============ folhas ============ */
+function abrir(qual){
+  $("veil").className = "veil on";
+  $(qual).className = "sheet on";
+}
+function fechar(){
+  $("veil").className = "veil";
+  $("sheet").className = "sheet";
+  $("sheet2").className = "sheet";
+}
+
+/* ============ som e alarme ============ */
+var ac = null, beepT = null;
+
+function ligarSom(){
+  try{
+    if(!ac){ ac = new (window.AudioContext || window.webkitAudioContext)(); }
+    if(ac.state === "suspended") ac.resume();
+    var o = ac.createOscillator(), g = ac.createGain();
+    g.gain.value = 0.0001; o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.02);
+    S.som = true; renderHeader(); aviso("Som ativado");
+  }catch(e){ aviso("Este navegador não permite som"); }
+}
+
+function beep(){
+  if(!ac) return;
+  var t0 = ac.currentTime, i;
+  for(i=0;i<3;i++){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.value = i===2 ? 1046 : 784;
+    g.gain.setValueAtTime(0, t0 + i*0.26);
+    g.gain.linearRampToValueAtTime(0.28, t0 + i*0.26 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + i*0.26 + 0.22);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0 + i*0.26); o.stop(t0 + i*0.26 + 0.24);
+  }
+  if(navigator.vibrate) navigator.vibrate([180,90,180,90,280]);
+}
+
+function tocar(t){
+  tocando = t;
+  $("alHour").textContent = t.ini;
+  $("alWhat").textContent = t.nome;
+  $("alCat").textContent = cat(t.cat).nome;
+  $("alarmScreen").className = "alarm on";
+  document.querySelector(".pulse").style.background = cat(t.cat).cor;
+  beep();
+  clearInterval(beepT);
+  beepT = setInterval(beep, 2600);
+  setTimeout(function(){ if(tocando === t) pararAlarme(); }, 75000);
+}
+
+function pararAlarme(){
+  clearInterval(beepT); beepT = null; tocando = null;
+  $("alarmScreen").className = "alarm";
+}
+
+function checarAlarmes(){
+  if(!S.alarmes || tocando) return;
+  var d = new Date(), hm = z(d.getHours())+":"+z(d.getMinutes()), dk = hojeKey(), i, t, k;
+  for(i=0;i<S.tasks.length;i++){
+    t = S.tasks[i];
+    if(t.alarme === false) continue;
+    k = dk+"|"+t.id;
+    var alvo = soneca[k] || t.ini;
+    if(alvo === hm && !disparados[k]){
+      disparados[k] = 1;
+      tocar(t);
+      return;
+    }
+  }
+}
+
+/* ============ relógio ============ */
+var ultMin = -1;
+function tick(){
+  var m = agoraMin();
+  checarAlarmes();
+  if(m !== ultMin){
+    ultMin = m;
+    renderHeader();
+    if(tela === "hoje") renderHoje();
+  }
+}
+
+/* ============ navegação ============ */
+function mostrar(t){
+  tela = t;
+  $("scHoje").className = "screen" + (t==="hoje"?" on":"");
+  $("scCal").className  = "screen" + (t==="cal"?" on":"");
+  $("tabHoje").className = "tab" + (t==="hoje"?" on":"");
+  $("tabCal").className  = "tab" + (t==="cal"?" on":"");
+  if(t==="cal") renderCal(); else renderHoje();
+  window.scrollTo(0,0);
+}
+
+/* ============ eventos ============ */
+document.addEventListener("click", function(e){
+  var el = e.target, id;
+
+  if(!el || !el.closest) return;
+  el = e.target.closest("[data-check]");
+  if(el){ marcar(el.getAttribute("data-check")); return; }
+
+  el = e.target.closest("[data-edit]");
+  if(el){ abrirEdicao(el.getAttribute("data-edit")); return; }
+
+  el = e.target.closest("[data-cat]");
+  if(el){ draftCat = el.getAttribute("data-cat"); renderCats(); return; }
+
+  el = e.target.closest("[data-day]");
+  if(el){ calSel = el.getAttribute("data-day"); renderCal(); return; }
+});
+
+$("tabHoje").onclick = function(){ mostrar("hoje"); };
+$("tabCal").onclick  = function(){ mostrar("cal"); };
+$("fabAdd").onclick  = function(){ abrirEdicao(null); };
+$("veil").onclick    = fechar;
+$("btnCancel").onclick = fechar;
+$("btnSave").onclick = salvarEdicao;
+$("btnDel").onclick  = excluir;
+$("fAlarm").onclick  = function(){ draftAlarme = !draftAlarme; renderSw(); };
+$("fAlarmRow").onclick = function(e){
+  if(e.target.closest("#fAlarm")) return;
+  draftAlarme = !draftAlarme; renderSw();
+};
+
+$("btnSound").onclick = ligarSom;
+$("btnAlarms").onclick = function(){
+  S.alarmes = !S.alarmes; salvar(); renderHeader();
+  aviso(S.alarmes ? "Alarmes ligados" : "Alarmes desligados");
+};
+$("btnMore").onclick = function(){ abrir("sheet2"); };
+$("btnClose2").onclick = fechar;
+
+$("btnTest").onclick = function(){
+  if(!S.som) ligarSom();
+  fechar();
+  tocar({ini:z(new Date().getHours())+":"+z(new Date().getMinutes()), nome:"Teste de alarme", cat:"pes"});
+};
+$("btnRestore").onclick = function(){
+  if(!confirm("Restaurar as 13 atividades originais? Suas atividades atuais serão substituídas.")) return;
+  S.tasks = padrao(); salvar(); fechar(); mostrar("hoje"); renderHeader();
+  aviso("Rotina padrão restaurada");
+};
+$("btnWipe").onclick = function(){
+  if(!confirm("Apagar todo o histórico do calendário?")) return;
+  S.log = {}; salvar(); fechar(); renderHoje(); renderHeader(); renderCal();
+  aviso("Histórico apagado");
+};
+
+$("alDone").onclick = pararAlarme;
+$("alSnooze").onclick = function(){
+  if(tocando){
+    var d = new Date(); d.setMinutes(d.getMinutes()+5);
+    soneca[hojeKey()+"|"+tocando.id] = z(d.getHours())+":"+z(d.getMinutes());
+    disparados[hojeKey()+"|"+tocando.id] = 0;
+    aviso("Alarme adiado para "+z(d.getHours())+":"+z(d.getMinutes()));
+  }
+  pararAlarme();
+};
+
+$("prevM").onclick = function(){ calRef.setMonth(calRef.getMonth()-1); renderCal(); };
+$("nextM").onclick = function(){ calRef.setMonth(calRef.getMonth()+1); renderCal(); };
+
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden){ ultMin = -1; tick(); if(ac && ac.state==="suspended") ac.resume(); }
+});
+
+/* ============ início ============ */
+try{
+  if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  }
+}catch(e){}
+
+carregar().then(function(){
+  ordenar();
+  calSel = hojeKey();
+  renderHoje(); renderHeader(); renderCal();
+  setInterval(tick, 5000);
+});
+
+})();
+</script>
