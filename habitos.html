@@ -1,0 +1,773 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#12141c">
+<link rel="apple-touch-icon" href="habitos-icon.png">
+<title>Meus Hábitos</title>
+
+<style>
+  :root{
+    --ink:#12141c; --ink2:#191d28; --ink3:#212636; --line:#2b3145;
+    --text:#eceef5; --muted:#949bb0;
+    --dawn:#ffb35c; --ok:#4ade80; --mid:#facc15; --bad:#f4586b;
+    --pad:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--text)}
+  body{font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+  button,input,textarea,select{font-family:inherit;font-size:16px;color:inherit}
+  button{background:none;border:0;padding:0;cursor:pointer}
+  .num{font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum"}
+  .eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+  #app{max-width:520px;margin:0 auto;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .screen{display:none}
+  .screen.on{display:block}
+
+  /* ---------- topo ---------- */
+  .top{padding:calc(env(safe-area-inset-top) + 16px) var(--pad) 14px;border-bottom:1px solid var(--line)}
+  .top .date{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .top h1{font-size:27px;font-weight:700;letter-spacing:-.025em;margin:6px 0 0}
+  .top .sub{font-size:13px;color:var(--muted);margin-top:4px}
+  .top .sub b{color:var(--dawn);font-weight:600}
+  .backbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .back{width:36px;height:36px;border-radius:10px;background:var(--ink2);border:1px solid var(--line);
+        display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--muted);flex:0 0 36px}
+  .backbar .sp{flex:1 1 auto}
+  .mini{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;color:var(--muted);background:var(--ink2)}
+
+  /* ---------- lista de hábitos ---------- */
+  .cards{padding:14px var(--pad) 0}
+  .card{display:flex;gap:13px;align-items:center;background:var(--ink2);border:1px solid var(--line);
+        border-radius:16px;padding:12px;margin-bottom:11px;position:relative;overflow:hidden}
+  .card.rodando{border-color:var(--cor,#ffb35c)}
+  .thumb{flex:0 0 58px;width:58px;height:58px;border-radius:13px;background:var(--ink3);
+         background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;
+         font-size:22px;font-weight:700;color:var(--cor,#888)}
+  .card .info{flex:1 1 auto;min-width:0;text-align:left}
+  .card .nome{font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .linha{font-size:12px;color:var(--muted);margin-top:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card .tempo{color:var(--text);font-weight:700}
+  .bar{height:4px;border-radius:2px;background:var(--line);margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--cor,#4ade80);transition:width .3s}
+  .play{flex:0 0 50px;width:50px;height:50px;border-radius:50%;background:var(--cor,#ffb35c);
+        display:flex;align-items:center;justify-content:center}
+  .play svg{display:block}
+  .play.stop{background:var(--bad)}
+  .pill{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.12em;padding:2px 6px;border-radius:4px;
+        background:var(--bad);color:#fff}
+
+  .empty{padding:56px var(--pad);text-align:center;color:var(--muted);font-size:14px;line-height:1.7}
+
+  /* ---------- detalhe ---------- */
+  .hero{height:150px;background-size:cover;background-position:center;background-color:var(--ink2);position:relative}
+  .hero .fade{position:absolute;left:0;right:0;bottom:0;top:40%;
+              background:linear-gradient(to bottom,rgba(18,20,28,0),var(--ink))}
+  .hero .letra{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;
+               font-size:56px;font-weight:800;color:var(--cor,#333);opacity:.35}
+  .painel{padding:0 var(--pad)}
+  .cron{display:flex;align-items:center;gap:16px;background:var(--ink2);border:1px solid var(--line);
+        border-radius:18px;padding:16px;margin-top:-24px;position:relative;z-index:2}
+  .cron .esq{flex:1 1 auto;min-width:0}
+  .cron .hoje{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .cron .meta{font-size:12px;color:var(--muted);margin-top:5px}
+  .cron .play{flex:0 0 62px;width:62px;height:62px}
+  .acoes{display:flex;gap:9px;margin-top:11px}
+  .acoes button{flex:1 1 0;padding:11px;border-radius:12px;background:var(--ink2);border:1px solid var(--line);
+                font-size:13px;font-weight:600;color:var(--muted)}
+  .stats{display:flex;gap:9px;margin-top:11px}
+  .stat{flex:1 1 0;background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
+  .stat .v{font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .stat .k{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:4px;font-weight:700}
+
+  .sec{margin-top:26px}
+  .sec h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:700}
+
+  /* ---------- calendário ---------- */
+  .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .calm{font-size:15px;font-weight:700;text-transform:capitalize}
+  .nav{width:34px;height:34px;border-radius:10px;background:var(--ink2);border:1px solid var(--line);font-size:16px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .dow{text-align:center;font-size:10px;color:var(--muted);font-weight:700;padding-bottom:3px}
+  .day{height:44px;border-radius:11px;background:var(--ink2);border:1.5px solid transparent;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+       font-size:13px;font-weight:700;color:var(--muted);position:relative}
+  .day.blank{background:none}
+  .day .m{font-size:8.5px;font-weight:700;letter-spacing:.02em}
+  .day.ok{background:rgba(74,222,128,.17);color:var(--ok);border-color:rgba(74,222,128,.4)}
+  .day.mid{background:rgba(250,204,21,.15);color:var(--mid);border-color:rgba(250,204,21,.35)}
+  .day.bad{background:rgba(244,88,107,.14);color:var(--bad);border-color:rgba(244,88,107,.32)}
+  .day.hoje{outline:2px solid var(--dawn);outline-offset:1px}
+  .day.sel{border-color:var(--text)}
+  .day .nota{position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.85}
+  .leg{display:flex;gap:14px;margin-top:12px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+  .leg span{display:flex;align-items:center;gap:5px}
+  .leg i{width:9px;height:9px;border-radius:3px;display:block}
+
+  /* ---------- dia selecionado ---------- */
+  .dia{background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:14px}
+  .dia .cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .dia .t{font-size:14px;font-weight:700;text-transform:capitalize}
+  .dia .q{font-size:13px;color:var(--muted)}
+  textarea.field{min-height:96px;resize:vertical;line-height:1.5}
+  .field{width:100%;background:var(--ink);border:1px solid var(--line);border-radius:12px;
+         padding:13px 14px;font-size:16px;color:var(--text)}
+  .field:focus{outline:none;border-color:var(--dawn)}
+  .duo{display:flex;gap:9px;margin-top:10px}
+  .duo button{flex:1 1 0;padding:12px;border-radius:12px;font-size:14px;font-weight:700}
+
+  /* ---------- diário ---------- */
+  .nota-item{background:var(--ink2);border:1px solid var(--line);border-left:3px solid var(--cor,#888);
+             border-radius:12px;padding:13px 14px;margin-bottom:10px}
+  .nota-item .h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .nota-item .d{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .nota-item .s{font-size:11px;color:var(--muted)}
+  .nota-item p{margin:0;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+
+  /* ---------- barra inferior ---------- */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(18,20,28,.97);
+      border-top:1px solid var(--line);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));
+      max-width:520px;margin:0 auto;display:none}
+  nav.on{display:block}
+  .btn{width:100%;padding:15px;border-radius:14px;font-size:16px;font-weight:700;text-align:center;display:block}
+  .btn.primary{background:var(--dawn);color:var(--ink)}
+  .btn.ghost{background:var(--ink3);color:var(--text)}
+  .btn.del{background:none;border:1px solid #4a2630;color:var(--bad)}
+  .btn+.btn{margin-top:10px}
+
+  /* ---------- folha ---------- */
+  .veil{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:rgba(8,9,13,.72);display:none}
+  .veil.on{display:block}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:520px;margin:0 auto;
+         background:var(--ink2);border-radius:20px 20px 0 0;border-top:1px solid var(--line);
+         padding:8px var(--pad) calc(20px + env(safe-area-inset-bottom));
+         max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+         transform:translateY(100%);transition:transform .22s ease-out}
+  .sheet.on{transform:translateY(0)}
+  .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 16px}
+  .sheet h2{font-size:19px;margin:0 0 18px;font-weight:700;letter-spacing:-.01em}
+  label{display:block;margin-bottom:16px}
+  label .eyebrow{display:block;margin-bottom:7px}
+  .cores{display:flex;flex-wrap:wrap;gap:9px}
+  .cor{width:38px;height:38px;border-radius:12px;border:2px solid transparent;display:flex;align-items:center;justify-content:center}
+  .cor i{width:22px;height:22px;border-radius:8px;display:block}
+  .cor.on{border-color:var(--text)}
+  .fotobox{display:flex;align-items:center;gap:13px}
+  .fotoprev{flex:0 0 66px;width:66px;height:66px;border-radius:14px;background:var(--ink3);border:1px dashed var(--line);
+            background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;
+            font-size:22px;color:var(--muted)}
+  .fotobox .fb{flex:1 1 auto}
+  .fotobox button{width:100%;padding:11px;border-radius:11px;background:var(--ink);border:1px solid var(--line);
+                  font-size:13px;font-weight:600;color:var(--text)}
+  .fotobox button+button{margin-top:7px}
+  input[type=file]{display:none}
+  .hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
+
+  .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);
+         background:var(--ink3);border:1px solid var(--line);padding:11px 18px;border-radius:999px;
+         font-size:13px;font-weight:600;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .toast.on{opacity:1}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div id="app">
+
+  <section class="screen on" id="scLista">
+    <div class="top">
+      <div class="date num" id="hData">—</div>
+      <h1>Meus hábitos</h1>
+      <div class="sub" id="hSub"></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="screen" id="scDet">
+    <div class="hero" id="dHero"><div class="letra" id="dLetra"></div><div class="fade"></div></div>
+    <div class="painel">
+      <div class="backbar" style="margin-top:-40px;position:relative;z-index:3">
+        <button class="back" id="dBack">‹</button>
+        <div class="sp"></div>
+        <button class="mini" id="dEdit">Editar</button>
+      </div>
+      <h1 style="font-size:24px;font-weight:700;letter-spacing:-.025em;margin:6px 0 14px" id="dNome">—</h1>
+
+      <div class="cron" id="dCron">
+        <div class="esq">
+          <div class="hoje num" id="dHoje">0m</div>
+          <div class="meta" id="dMeta">meta de hoje</div>
+          <div class="bar"><i id="dBar" style="width:0%"></i></div>
+        </div>
+        <button class="play" id="dPlay"></button>
+      </div>
+
+      <div class="acoes">
+        <button id="dManual">+ Lançar tempo</button>
+        <button id="dZerar">Zerar hoje</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="v num" id="sSeq">0</div><div class="k">Sequência</div></div>
+        <div class="stat"><div class="v num" id="sMes">0h</div><div class="k">Neste mês</div></div>
+        <div class="stat"><div class="v num" id="sTot">0h</div><div class="k">Total</div></div>
+      </div>
+
+      <div class="sec">
+        <div class="calh">
+          <button class="nav" id="dPrev">‹</button>
+          <div class="calm" id="dMes">—</div>
+          <button class="nav" id="dNext">›</button>
+        </div>
+        <div class="grid" id="dDow"></div>
+        <div class="grid" id="dGrid"></div>
+        <div class="leg">
+          <span><i style="background:rgba(74,222,128,.6)"></i>meta cumprida</span>
+          <span><i style="background:rgba(250,204,21,.6)"></i>parcial</span>
+          <span><i style="background:rgba(244,88,107,.6)"></i>falhei</span>
+        </div>
+        <div id="dDia"></div>
+      </div>
+
+      <div class="sec">
+        <h2>Diário de bordo</h2>
+        <div id="dDiario"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="on" id="barra">
+  <button class="btn primary" id="btnNovo">+ Novo hábito</button>
+</nav>
+
+<div class="veil" id="veil"></div>
+
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h2 id="shTit">Novo hábito</h2>
+  <label>
+    <span class="eyebrow">Nome do hábito</span>
+    <input class="field" id="fNome" type="text" placeholder="Ex.: Leitura, Academia, Violão" autocomplete="off">
+  </label>
+  <label>
+    <span class="eyebrow">Meta por dia (minutos)</span>
+    <input class="field num" id="fMeta" type="number" inputmode="numeric" min="1" max="1440" placeholder="30">
+  </label>
+  <label>
+    <span class="eyebrow">Cor</span>
+    <div class="cores" id="fCores"></div>
+  </label>
+  <label>
+    <span class="eyebrow">Imagem ou foto</span>
+    <div class="fotobox">
+      <div class="fotoprev" id="fPrev">+</div>
+      <div class="fb">
+        <button id="btnFoto">Escolher da galeria ou tirar foto</button>
+        <button id="btnSemFoto">Remover imagem</button>
+      </div>
+    </div>
+  </label>
+  <input type="file" id="fFile" accept="image/*">
+  <button class="btn primary" id="btnSalvar">Salvar</button>
+  <button class="btn del" id="btnExcluir">Excluir hábito</button>
+  <button class="btn ghost" id="btnCancel">Cancelar</button>
+  <p class="hint">A imagem é reduzida antes de ser guardada e fica só no seu aparelho.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================== estado ===================== */
+var KEY = "habitos-v1";
+var CORES = ["#ffb35c","#4ade80","#38bdf8","#a78bfa","#f472b6","#facc15","#fb923c"];
+var S = { habits: [], log: {}, run: null };
+var telaAtual = "lista", abertoId = null, editId = null, calRef = new Date(), diaSel = null;
+var draftCor = CORES[0], draftImg = null;
+
+var DIAS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+var DIAS1 = ["D","S","T","Q","Q","S","S"];
+var DIAS3 = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+var MES3 = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+
+function $(id){ return document.getElementById(id); }
+function z(n){ return n<10 ? "0"+n : ""+n; }
+function chave(d){ return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+function hojeK(){ return chave(new Date()); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+
+/* ===================== gravação ===================== */
+var MEM = null;
+function ls(){ try{ return window.localStorage; }catch(e){ return null; } }
+function aplicar(raw){
+  try{
+    var d = JSON.parse(raw);
+    if(d.habits) S.habits = d.habits;
+    if(d.log) S.log = d.log;
+    S.run = d.run || null;
+  }catch(e){}
+}
+function salvar(){
+  var raw = JSON.stringify({habits:S.habits, log:S.log, run:S.run});
+  MEM = raw;
+  try{ var a = ls(); if(a) a.setItem(KEY, raw); }catch(e){ aviso("Memória cheia: remova alguma foto"); }
+  try{ if(window.storage && window.storage.set){ window.storage.set(KEY, raw).catch(function(){}); } }catch(e){}
+}
+function carregar(){
+  return new Promise(function(res){
+    var raw = null;
+    try{ var a = ls(); if(a) raw = a.getItem(KEY); }catch(e){}
+    if(raw){ aplicar(raw); res(); return; }
+    try{
+      if(window.storage && window.storage.get){
+        window.storage.get(KEY).then(function(r){ if(r&&r.value) aplicar(r.value); res(); })
+          .catch(function(){ res(); });
+        return;
+      }
+    }catch(e){}
+    if(MEM) aplicar(MEM);
+    res();
+  });
+}
+
+/* ===================== helpers ===================== */
+var tT;
+function aviso(t){
+  var e = $("toast"); e.textContent = t; e.className = "toast on";
+  clearTimeout(tT); tT = setTimeout(function(){ e.className="toast"; }, 2000);
+}
+function hab(id){ for(var i=0;i<S.habits.length;i++) if(S.habits[i].id===id) return S.habits[i]; return null; }
+function reg(id,dk){ return (S.log[id] && S.log[id][dk]) ? S.log[id][dk] : null; }
+function segs(id,dk){ var r = reg(id,dk); return r ? (r.s||0) : 0; }
+function gravaDia(id,dk,mut){
+  if(!S.log[id]) S.log[id] = {};
+  if(!S.log[id][dk]) S.log[id][dk] = {s:0,n:""};
+  mut(S.log[id][dk]);
+  var r = S.log[id][dk];
+  if(!r.s && !r.n){ delete S.log[id][dk]; }
+}
+function fmt(sec){
+  if(sec<=0) return "0m";
+  var h = Math.floor(sec/3600), m = Math.round((sec%3600)/60);
+  if(m===60){ h++; m=0; }
+  if(h && m) return h+"h"+z(m);
+  if(h) return h+"h";
+  if(sec<60) return sec+"s";
+  return m+"m";
+}
+function relogio(sec){
+  var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  return (h?h+":"+z(m):m)+":"+z(s);
+}
+function rodando(id){ return S.run && S.run.id === id; }
+function decorrido(){
+  if(!S.run) return 0;
+  return Math.max(0, Math.floor((Date.now() - S.run.t0)/1000));
+}
+function comecouHoje(){ return S.run && chave(new Date(S.run.t0)) === hojeK(); }
+function hojeSegs(id){ return segs(id, hojeK()) + (rodando(id) && comecouHoje() ? decorrido() : 0); }
+
+var ICO_PLAY = '<svg width="20" height="22" viewBox="0 0 24 24" fill="#12141c"><path d="M6 4l14 8-14 8z"/></svg>';
+var ICO_STOP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>';
+
+/* ===================== cronômetro ===================== */
+function alternar(id){
+  if(rodando(id)){
+    var d = decorrido(), dk = chave(new Date(S.run.t0));
+    gravaDia(id, dk, function(r){ r.s = (r.s||0) + d; });
+    S.run = null; salvar();
+    aviso("Registrado: " + fmt(d));
+  }else{
+    if(S.run){
+      var outro = hab(S.run.id), dd = decorrido(), dk2 = chave(new Date(S.run.t0));
+      gravaDia(S.run.id, dk2, function(r){ r.s = (r.s||0) + dd; });
+      if(outro) aviso("Pausei " + outro.nome + " e registrei " + fmt(dd));
+    }
+    S.run = {id:id, t0: Date.now()};
+    salvar();
+    if(navigator.vibrate) navigator.vibrate(14);
+  }
+  render();
+}
+
+function tickVivo(){
+  if(!S.run) return;
+  var txt = relogio(decorrido());
+  var e1 = $("live-"+S.run.id);
+  if(e1) e1.textContent = txt;
+  if(telaAtual==="det" && abertoId===S.run.id){
+    var h = hojeSegs(abertoId), hb = hab(abertoId);
+    $("dHoje").textContent = txt;
+    if(hb){
+      var pct = Math.min(100, Math.round(h/(hb.meta*60)*100));
+      $("dBar").style.width = pct+"%";
+    }
+  }
+}
+
+/* ===================== lista ===================== */
+function render(){
+  if(telaAtual === "lista") renderLista(); else renderDet();
+}
+
+function renderLista(){
+  var d = new Date(), dk = hojeK();
+  $("hData").textContent = DIAS3[d.getDay()].toUpperCase()+" · "+d.getDate()+" "+MES3[d.getMonth()].toUpperCase();
+
+  var tot = 0, ok = 0, i;
+  for(i=0;i<S.habits.length;i++){
+    var s = hojeSegs(S.habits[i].id);
+    tot += s;
+    if(s >= S.habits[i].meta*60) ok++;
+  }
+  $("hSub").innerHTML = S.habits.length
+    ? "<b>"+fmt(tot)+"</b> hoje · "+ok+" de "+S.habits.length+" metas cumpridas"
+    : "Comece criando o primeiro.";
+
+  if(!S.habits.length){
+    $("cards").innerHTML = '<div class="empty">Nenhum hábito ainda.<br>Toque em <b>+ Novo hábito</b> para criar,<br>definir uma meta diária e uma foto.</div>';
+    return;
+  }
+
+  var h = "";
+  for(i=0;i<S.habits.length;i++){
+    var hb = S.habits[i], sec = hojeSegs(hb.id), meta = hb.meta*60;
+    var pct = Math.min(100, Math.round(sec/meta*100));
+    var run = rodando(hb.id);
+    var falhou = !run && sec===0;
+    h += '<div class="card'+(run?" rodando":"")+'" style="--cor:'+hb.cor+'">'
+      +   '<button class="thumb" data-abrir="'+hb.id+'" style="'+(hb.img?'background-image:url('+hb.img+')':'')+'">'
+      +     (hb.img ? '' : esc(hb.nome.charAt(0).toUpperCase()))
+      +   '</button>'
+      +   '<button class="info" data-abrir="'+hb.id+'">'
+      +     '<div class="nome">'+esc(hb.nome)+'</div>'
+      +     '<div class="linha">'
+      +       (run
+                ? '<span class="tempo num" id="live-'+hb.id+'">'+relogio(decorrido())+'</span><span class="pill">GRAVANDO</span>'
+                : '<span class="tempo num">'+fmt(sec)+'</span><span>de '+hb.meta+'m</span>'
+                  + (falhou ? '' : (pct>=100 ? '<span style="color:'+hb.cor+'">✓ meta feita</span>' : '')))
+      +     '</div>'
+      +     '<div class="bar"><i style="width:'+pct+'%"></i></div>'
+      +   '</button>'
+      +   '<button class="play'+(run?" stop":"")+'" data-play="'+hb.id+'">'+(run?ICO_STOP:ICO_PLAY)+'</button>'
+      + '</div>';
+  }
+  $("cards").innerHTML = h;
+}
+
+/* ===================== detalhe ===================== */
+function renderDet(){
+  var hb = hab(abertoId);
+  if(!hb){ irLista(); return; }
+  var dk = hojeK(), sec = hojeSegs(hb.id), meta = hb.meta*60;
+
+  $("scDet").style.setProperty("--cor", hb.cor);
+  $("dNome").textContent = hb.nome;
+  $("dHero").style.backgroundImage = hb.img ? "url("+hb.img+")" : "none";
+  $("dLetra").textContent = hb.img ? "" : hb.nome.charAt(0).toUpperCase();
+  $("dHoje").textContent = rodando(hb.id) ? relogio(decorrido()) : fmt(sec);
+  $("dMeta").textContent = "de " + hb.meta + " min hoje" + (sec>=meta ? " · meta cumprida" : "");
+  $("dBar").style.width = Math.min(100, Math.round(sec/meta*100)) + "%";
+  $("dPlay").className = "play" + (rodando(hb.id) ? " stop" : "");
+  $("dPlay").innerHTML = rodando(hb.id) ? ICO_STOP : ICO_PLAY;
+
+  /* estatísticas */
+  var reg2 = S.log[hb.id] || {}, ks = Object.keys(reg2), i, total = 0, mes = 0;
+  var pref = calRef.getFullYear()+"-"+z(calRef.getMonth()+1);
+  for(i=0;i<ks.length;i++){
+    total += reg2[ks[i]].s || 0;
+    if(ks[i].indexOf(pref) === 0) mes += reg2[ks[i]].s || 0;
+  }
+  $("sSeq").textContent = sequencia(hb);
+  $("sMes").textContent = fmt(mes);
+  $("sTot").textContent = fmt(total);
+
+  renderCal(hb);
+  renderDia(hb);
+  renderDiario(hb);
+}
+
+function sequencia(hb){
+  var n = 0, d = new Date(), meta = hb.meta*60;
+  if(segs(hb.id, chave(d)) < meta) d.setDate(d.getDate()-1);
+  for(var i=0;i<400;i++){
+    if(segs(hb.id, chave(d)) >= meta){ n++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return n;
+}
+
+function renderCal(hb){
+  var y = calRef.getFullYear(), mo = calRef.getMonth();
+  $("dMes").textContent = MESES[mo]+" "+y;
+  var dh = "", i;
+  for(i=0;i<7;i++) dh += '<div class="dow">'+DIAS1[i]+'</div>';
+  $("dDow").innerHTML = dh;
+
+  var first = new Date(y,mo,1).getDay(), qtd = new Date(y,mo+1,0).getDate();
+  var hk = hojeK(), meta = hb.meta*60, criado = hb.criado || "0000-00-00";
+  var h = "", k, dk, s, cls, r;
+
+  for(i=0;i<first;i++) h += '<div class="day blank"></div>';
+  for(k=1;k<=qtd;k++){
+    dk = y+"-"+z(mo+1)+"-"+z(k);
+    r = reg(hb.id, dk);
+    s = (r ? r.s : 0) + (rodando(hb.id) && dk===chave(new Date(S.run.t0)) ? decorrido() : 0);
+    cls = "day";
+    if(dk > hk || dk < criado.slice(0,10)){ cls += ""; }
+    else if(s >= meta) cls += " ok";
+    else if(s > 0) cls += " mid";
+    else cls += " bad";
+    if(dk === hk) cls += " hoje";
+    if(dk === diaSel) cls += " sel";
+    h += '<button class="'+cls+'" data-dia="'+dk+'">'
+      +   (r && r.n ? '<span class="nota"></span>' : '')
+      +   '<span class="num">'+k+'</span>'
+      +   (s>0 ? '<span class="m num">'+fmt(s)+'</span>' : '')
+      + '</button>';
+  }
+  $("dGrid").innerHTML = h;
+}
+
+function renderDia(hb){
+  var el = $("dDia");
+  if(!diaSel){ el.innerHTML = ""; return; }
+  var p = diaSel.split("-"), d = new Date(+p[0], +p[1]-1, +p[2]);
+  var r = reg(hb.id, diaSel), s = r ? r.s : 0;
+  el.innerHTML = '<div class="dia">'
+    + '<div class="cab"><div class="t">'+DIAS[d.getDay()]+', '+(+p[2])+' de '+MESES[+p[1]-1]+'</div>'
+    +   '<div class="q num">'+fmt(s)+' de '+hb.meta+'m</div></div>'
+    + '<textarea class="field" id="dNota" placeholder="Como foi hoje? O que funcionou, o que atrapalhou...">'+esc(r&&r.n?r.n:"")+'</textarea>'
+    + '<div class="duo">'
+    +   '<button class="btn ghost" id="dTempo" style="padding:12px">Ajustar tempo</button>'
+    +   '<button class="btn primary" id="dSalvaNota" style="padding:12px">Salvar nota</button>'
+    + '</div></div>';
+}
+
+function renderDiario(hb){
+  var reg2 = S.log[hb.id] || {}, ks = Object.keys(reg2).filter(function(k){ return reg2[k].n; });
+  ks.sort(); ks.reverse();
+  if(!ks.length){
+    $("dDiario").innerHTML = '<div class="empty" style="padding:22px 0">Nenhuma nota ainda. Toque num dia do calendário para escrever.</div>';
+    return;
+  }
+  var h = "", i, p, d;
+  for(i=0;i<ks.length && i<60;i++){
+    p = ks[i].split("-"); d = new Date(+p[0], +p[1]-1, +p[2]);
+    h += '<div class="nota-item" style="--cor:'+hb.cor+'">'
+      +   '<div class="h"><span class="d">'+DIAS3[d.getDay()]+', '+(+p[2])+' '+MES3[+p[1]-1]+'</span>'
+      +     '<span class="s num">'+fmt(reg2[ks[i]].s||0)+'</span></div>'
+      +   '<p>'+esc(reg2[ks[i]].n)+'</p>'
+      + '</div>';
+  }
+  $("dDiario").innerHTML = h;
+}
+
+/* ===================== navegação ===================== */
+function irLista(){
+  telaAtual = "lista"; abertoId = null;
+  $("scLista").className = "screen on";
+  $("scDet").className = "screen";
+  $("barra").className = "on";
+  renderLista(); window.scrollTo(0,0);
+}
+function irDet(id){
+  telaAtual = "det"; abertoId = id; calRef = new Date(); diaSel = hojeK();
+  $("scLista").className = "screen";
+  $("scDet").className = "screen on";
+  $("barra").className = "";
+  renderDet(); window.scrollTo(0,0);
+}
+
+/* ===================== edição ===================== */
+function abrirSheet(id){
+  editId = id;
+  var hb = hab(id);
+  if(hb){
+    $("shTit").textContent = "Editar hábito";
+    $("fNome").value = hb.nome;
+    $("fMeta").value = hb.meta;
+    draftCor = hb.cor; draftImg = hb.img || null;
+    $("btnExcluir").style.display = "block";
+  }else{
+    $("shTit").textContent = "Novo hábito";
+    $("fNome").value = ""; $("fMeta").value = "";
+    draftCor = CORES[S.habits.length % CORES.length]; draftImg = null;
+    $("btnExcluir").style.display = "none";
+  }
+  renderCores(); renderPrev();
+  $("veil").className = "veil on";
+  $("sheet").className = "sheet on";
+}
+function fechar(){
+  $("veil").className = "veil";
+  $("sheet").className = "sheet";
+}
+function renderCores(){
+  var h = "";
+  CORES.forEach(function(c){
+    h += '<button class="cor'+(c===draftCor?" on":"")+'" data-cor="'+c+'"><i style="background:'+c+'"></i></button>';
+  });
+  $("fCores").innerHTML = h;
+}
+function renderPrev(){
+  var p = $("fPrev");
+  p.style.backgroundImage = draftImg ? "url("+draftImg+")" : "none";
+  p.textContent = draftImg ? "" : "+";
+}
+
+function comprimir(file, cb){
+  var fr = new FileReader();
+  fr.onload = function(){
+    var img = new Image();
+    img.onload = function(){
+      var max = 400, w = img.width, h = img.height;
+      var r = Math.min(max/w, max/h, 1);
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w*r));
+      c.height = Math.max(1, Math.round(h*r));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      try{ cb(c.toDataURL("image/jpeg", 0.7)); }catch(e){ cb(null); }
+    };
+    img.onerror = function(){ cb(null); };
+    img.src = fr.result;
+  };
+  fr.onerror = function(){ cb(null); };
+  fr.readAsDataURL(file);
+}
+
+function salvarHabito(){
+  var nome = $("fNome").value.trim();
+  var meta = parseInt($("fMeta").value, 10);
+  if(!nome){ aviso("Dê um nome ao hábito"); $("fNome").focus(); return; }
+  if(!meta || meta < 1){ meta = 30; }
+  if(meta > 1440) meta = 1440;
+
+  var hb = hab(editId);
+  if(hb){
+    hb.nome = nome; hb.meta = meta; hb.cor = draftCor; hb.img = draftImg;
+  }else{
+    S.habits.push({id:"h"+Date.now(), nome:nome, meta:meta, cor:draftCor, img:draftImg, criado:hojeK()});
+  }
+  salvar(); fechar(); render();
+  aviso(hb ? "Hábito atualizado" : "Hábito criado");
+}
+
+function excluirHabito(){
+  var hb = hab(editId);
+  if(!hb) return;
+  if(!confirm('Excluir "'+hb.nome+'" e todo o histórico dele?')) return;
+  S.habits = S.habits.filter(function(x){ return x.id !== editId; });
+  delete S.log[editId];
+  if(S.run && S.run.id === editId) S.run = null;
+  salvar(); fechar(); irLista();
+  aviso("Hábito excluído");
+}
+
+/* ===================== eventos ===================== */
+document.addEventListener("click", function(e){
+  var t = e.target, el;
+  if(!t || !t.closest) return;
+
+  el = t.closest("[data-play]");
+  if(el){ alternar(el.getAttribute("data-play")); return; }
+
+  el = t.closest("[data-abrir]");
+  if(el){ irDet(el.getAttribute("data-abrir")); return; }
+
+  el = t.closest("[data-cor]");
+  if(el){ draftCor = el.getAttribute("data-cor"); renderCores(); return; }
+
+  el = t.closest("[data-dia]");
+  if(el){
+    var d = el.getAttribute("data-dia");
+    diaSel = (diaSel === d) ? null : d;
+    var hb = hab(abertoId);
+    if(hb){ renderCal(hb); renderDia(hb); }
+    return;
+  }
+
+  if(t.closest("#dSalvaNota")){
+    var hb2 = hab(abertoId), n = $("dNota").value;
+    gravaDia(abertoId, diaSel, function(r){ r.n = n; });
+    salvar(); renderDet(); aviso(n ? "Nota salva" : "Nota apagada");
+    return;
+  }
+
+  if(t.closest("#dTempo")){
+    var atual = Math.round(segs(abertoId, diaSel)/60);
+    var v = prompt("Quantos minutos nesse dia?", atual);
+    if(v === null) return;
+    var m = parseInt(v, 10);
+    if(isNaN(m) || m < 0){ aviso("Valor inválido"); return; }
+    gravaDia(abertoId, diaSel, function(r){ r.s = m*60; });
+    salvar(); renderDet(); aviso("Tempo ajustado");
+    return;
+  }
+});
+
+$("btnNovo").onclick   = function(){ abrirSheet(null); };
+$("veil").onclick      = fechar;
+$("btnCancel").onclick = fechar;
+$("btnSalvar").onclick = salvarHabito;
+$("btnExcluir").onclick= excluirHabito;
+$("dBack").onclick     = irLista;
+$("dEdit").onclick     = function(){ abrirSheet(abertoId); };
+$("dPlay").onclick     = function(){ alternar(abertoId); };
+$("dPrev").onclick     = function(){ calRef.setDate(1); calRef.setMonth(calRef.getMonth()-1); renderDet(); };
+$("dNext").onclick     = function(){ calRef.setDate(1); calRef.setMonth(calRef.getMonth()+1); renderDet(); };
+
+$("dManual").onclick = function(){
+  var v = prompt("Quantos minutos você gastou? (soma no dia de hoje)", "30");
+  if(v === null) return;
+  var m = parseInt(v, 10);
+  if(isNaN(m) || m <= 0){ aviso("Valor inválido"); return; }
+  gravaDia(abertoId, hojeK(), function(r){ r.s = (r.s||0) + m*60; });
+  salvar(); renderDet(); aviso("Somados "+m+" min");
+};
+$("dZerar").onclick = function(){
+  if(!confirm("Zerar o tempo de hoje?")) return;
+  if(S.run && S.run.id === abertoId) S.run = null;
+  gravaDia(abertoId, hojeK(), function(r){ r.s = 0; });
+  salvar(); renderDet(); aviso("Tempo de hoje zerado");
+};
+
+$("btnFoto").onclick   = function(){ $("fFile").click(); };
+$("btnSemFoto").onclick= function(){ draftImg = null; renderPrev(); };
+$("fPrev").onclick     = function(){ $("fFile").click(); };
+$("fFile").onchange = function(e){
+  var f = e.target.files && e.target.files[0];
+  if(!f) return;
+  aviso("Processando imagem...");
+  comprimir(f, function(dataUrl){
+    if(dataUrl){ draftImg = dataUrl; renderPrev(); aviso("Imagem pronta"); }
+    else aviso("Não consegui ler essa imagem");
+  });
+  e.target.value = "";
+};
+
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden) render();
+});
+
+/* ===================== início ===================== */
+try{
+  if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  }
+}catch(e){}
+
+carregar().then(function(){
+  diaSel = hojeK();
+  irLista();
+  setInterval(tickVivo, 1000);
+  setInterval(function(){ if(S.run) salvar(); }, 30000);
+});
+
+})();
+</script>
